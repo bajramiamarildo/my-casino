@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Grand Fake Casino Hub</title>
+    <style>
+        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background-color: #121212; color: #fff; margin: 0; padding: 0; text-align: center; }
+        
+        /* Welcome Landing Launcher Layout */
+        #title-screen { display: block; max-width: 600px; margin: 100px auto; background: #1a1a1a; padding: 5px 40px 40px 40px; border-radius: 15px; border: 3px solid gold; box-shadow: 0 0 30px rgba(255,223,0,0.3); }
+        .launcher-title { font-size: 2.5rem; color: #ffdf00; text-shadow: 0 0 10px #ffdf00; margin-bottom: 30px; }
+        .launcher-btn { display: block; width: 100%; background: #2a2a2a; border: 2px solid gold; color: white; padding: 15px; font-size: 1.3rem; font-weight: bold; margin: 15px 0; border-radius: 8px; cursor: pointer; transition: 0.2s; }
+        .launcher-btn:hover { background: gold; color: black; transform: scale(1.02); }
+        .launcher-btn.exit-btn { border-color: #f44336; color: #ff8888; margin-top: 25px; }
+        .launcher-btn.exit-btn:hover { background: #f44336; color: white; }
+        
+        /* Master Container Management */
+        #casino-app { display: none; }
+        
+        /* Top Navigation/Stats Bar */
+        #navbar { background-color: #1a1a1a; padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid gold; box-shadow: 0 4px 10px rgba(0,0,0,0.5); }
+        .logo { font-size: 1.6rem; font-weight: bold; color: #ffdf00; text-shadow: 0 0 5px #ffdf00; cursor: pointer; }
+        .balance-box { font-size: 1.4rem; background: #222; padding: 5px 20px; border-radius: 20px; border: 2px solid #4caf50; color: #4caf50; font-weight: bold; }
+        
+        /* Menu Buttons */
+        .menu-container { display: flex; gap: 15px; margin: 25px auto; max-width: 1000px; flex-wrap: wrap; justify-content: center; }
+        .menu-btn { background: #2a2a2a; border: 2px solid #ffdf00; color: #fff; padding: 12px 25px; font-size: 1.1rem; font-weight: bold; cursor: pointer; border-radius: 8px; transition: 0.2s; }
+        .menu-btn:hover { background: #ffdf00; color: #000; transform: translateY(-2px); }
+        .menu-btn.active { background: #4caf50; border-color: #fff; color: #fff; }
+        
+        /* Game Screen Layouts */
+        .game-view { display: none; max-width: 800px; background: #1a1a1a; margin: 20px auto; padding: 30px; border-radius: 15px; border: 1px solid #333; box-shadow: 0 10px 30px rgba(0,0,0,0.7); }
+        .game-view.active { display: block; }
+        
+        /* Progress & Level Up System Styles */
+        #xp-wrapper { max-width: 800px; margin: 20px auto; padding: 15px; background: #1a1a1a; border-radius: 10px; border: 1px solid #444; }
+        .xp-header { display: flex; justify-content: space-between; font-weight: bold; margin-bottom: 8px; color: #00e5ff; }
+        .xp-container { background: #333; width: 100%; height: 20px; border-radius: 10px; overflow: hidden; position: relative; border: 1px solid #555; }
+        .xp-bar { background: linear-gradient(90deg, #00c6ff, #0072ff); width: 0%; height: 100%; transition: width 0.3s ease; }
+
+        /* Dynamic Insufficient Funds Warning Label Overlay */
+        .funds-warning { display: none; color: #ff3333; font-weight: bold; font-size: 1.2rem; margin: 10px 0; animation: blink 1s infinite; }
+        @keyframes blink { 50% { opacity: 0.3; } }
+
+        /* Inputs & Universal Buttons */
+        input[type="number"] { background: #222; color: #fff; border: 2px solid #555; padding: 10px; font-size: 1.1rem; border-radius: 5px; width: 120px; text-align: center; margin-bottom: 15px; }
+        .action-btn { background: #4caf50; color: white; border: none; padding: 12px 30px; font-size: 1.1rem; font-weight: bold; cursor: pointer; border-radius: 5px; margin: 5px; text-transform: uppercase; }
+        .action-btn:hover { background: #45a049; }
+        .action-btn:disabled { background: #444 !important; color: #888 !important; cursor: not-allowed !important; border: 1px solid #555 !important; }
+        .danger-btn { background: #f44336; }
+        .danger-btn:hover { background: #da190b; }
+        .danger-btn:disabled { background: #444 !important; color: #888 !important; }
+        
+        /* Leaderboard Specific Styles */
+        .leaderboard-tabs { display: flex; justify-content: center; gap: 10px; margin-bottom: 20px; }
+        .lead-tab-btn { background: #333; border: 1px solid gold; color: white; padding: 8px 16px; border-radius: 5px; cursor: pointer; font-weight: bold; }
+        .lead-tab-btn.active { background: gold; color: black; }
+        .lead-table { width: 100%; border-collapse: collapse; margin-top: 10px; text-align: left; }
+        .lead-table th, .lead-table td { padding: 12px; border-bottom: 1px solid #333; }
+        .lead-table th { background: #222; color: gold; }
+        .user-highlight { background: rgba(76, 175, 80, 0.2) !important; color: #4caf50; font-weight: bold; }
+
+        /* Slots */
+        .slot-machine { display: flex; justify-content: center; gap: 20px; margin: 20px 0; overflow: hidden; }
+        .slot-reel { background: #fff; color: #000; font-size: 4rem; width: 100px; height: 120px; display: flex; align-items: center; justify-content: center; border-radius: 10px; border: 4px solid #444; box-shadow: inset 0 0 15px rgba(0,0,0,0.5); transition: filter 0.1s ease; }
+        .reel-blur { filter: blur(4px); transform: scaleY(1.1); }
+        
+        /* Blackjack */
+        .bj-table { display: flex; justify-content: space-around; margin: 20px 0; }
+        .bj-zone { background: #076324; border: 3px dashed #fff; border-radius: 10px; padding: 15px; width: 45%; min-height: 150px; }
+        .card-display { font-size: 1.2rem; background: white; color: black; display: inline-block; padding: 5px 10px; margin: 5px; border-radius: 5px; font-weight: bold; box-shadow: 2px 2px 5px rgba(0,0,0,0.5); }
+        
+        /* Roulette Graphics Layout */
+        .roulette-container { position: relative; width: 240px; height: 240px; margin: 20px auto; }
+        .roulette-wheel { width: 100%; height: 100%; border-radius: 50%; border: 8px solid #5c4033; background: conic-gradient(#388e3c 0deg 9.7deg, #d32f2f 9.7deg 19.4deg, #111 19.4deg 29.1deg, #d32f2f 29.1deg 38.8deg, #111 38.8deg 48.5deg, #d32f2f 48.5deg 58.2deg, #111 58.2deg 67.9deg, #d32f2f 67.9deg 77.6deg, #111 77.6deg 87.3deg, #d32f2f 87.3deg 97deg, #111 97deg 106.7deg, #d32f2f 106.7deg 116.4deg, #111 116.4deg 126.1deg, #d32f2f 126.1deg 135.8deg, #111 135.8deg 145.5deg, #d32f2f 145.5deg 155.2deg, #111 155.2deg 164.9deg, #d32f2f 164.9deg 174.6deg, #111 174.6deg 184.3deg, #d32f2f 184.3deg 194deg, #111 194deg 203.7deg, #d32f2f 203.7deg 213.4deg, #111 213.4deg 223.1deg, #d32f2f 223.1deg 232.8deg, #111 232.8deg 242.5deg, #d32f2f 242.5deg 252.2deg, #111 252.2deg 261.9deg, #d32f2f 261.9deg 271.6deg, #111 271.6deg 281.3deg, #d32f2f 281.3deg 291deg, #111 291deg 300.7deg, #d32f2f 300.7deg 310.4deg, #111 310.4deg 320.1deg, #d32f2f 320.1deg 329.8deg, #111 329.8deg 339.5deg, #d32f2f 339.5deg 349.2deg, #111 349.2deg 360deg); box-shadow: 0 4px 15px rgba(0,0,0,0.6); position: relative; }
+        .wheel-center { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 70px; height: 70px; background: #222; border-radius: 50%; border: 3px solid gold; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: bold; z-index: 2; line-height: 1.1; color: white; }
+        .wheel-center span { font-size: 0.6rem; color: #aaa; }
+        .wheel-pointer { position: absolute; top: -15px; left: 50%; transform: translateX(-50%); width: 0; height: 0; border-left: 12px solid transparent; border-right: 12px solid transparent; border-top: 25px solid gold; z-index: 5; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.5)); }
+        
+        /* 3 Second CSS Fast Engine Spin Spin */
+        .spinning-effect { animation: fastSpin 3s cubic-bezier(0.1, 0.8, 0.1, 1) forwards; }
+        @keyframes fastSpin { 0% { transform: rotate(0deg); } 100% { transform: rotate(var(--target-rotation)); } }
+
+        .roulette-board { margin: 20px 0; }
+        .roulette-btn { padding: 10px 15px; font-weight: bold; margin: 5px; border: 2px solid white; border-radius: 5px; cursor: pointer; color: white; display: inline-block; text-decoration: none; }
+        .roulette-btn.disabled-mode { background: #444 !important; border-color: #555 !important; color: #888 !important; cursor: not-allowed !important; }
+        .r-red { background: #d32f2f; }
+        .r-black { background: #111; }
+        .r-green { background: #388e3c; }
+        
+        /* Flappy Cash */
+        #flappy-canvas { background: #70c5ce; border: 4px solid #333; display: block; margin: 0 auto; border-radius: 10px; box-shadow: 0 5px 15px rgba(0,0,0,0.5); }
+        #flappy-lockout { display: none; font-size: 1.5rem; color: #ff3333; font-weight: bold; padding: 40px; border: 3px dashed #ff3333; border-radius: 10px; background: #221111; }
+        .instructions { font-size: 0.9rem; color: #aaa; margin-top: 10px; }
+
+        /* Tutorial Panel Styling */
+        .tutorial-box { text-align: left; background: #222; padding: 20px; border-radius: 8px; border: 1px solid #444; max-height: 350px; overflow-y: auto; }
+    </style>
+</head>
+<body>
+
+    <div id="title-screen">
+        <h1 class="launcher-title">🎰 GRAND FAKE CASINO</h1>
+        <p style="color: #aaa; margin-bottom: 35px;">Manage risk, play entirely fake assets, and unlock earnings.</p>
+        <button class="launcher-btn" onclick="playClickSound(); launchApp('game')">🎮 START GAME</button>
+        <button class="launcher-btn" onclick="playClickSound(); launchApp('leaderboard')">🏆 LEADERBOARDS</button>
+        <button class="launcher-btn" onclick="playClickSound(); launchApp('menu')">⚙️ MENU (Settings / Rules)</button>
+        <button class="launcher-btn" id="data-reset-btn" style="border-color: #555; color: #aaa; font-size: 1rem;" onclick="resetAllSavedData()">🔄 Reset Save Data</button>
+        <button class="launcher-btn exit-btn" onclick="playClickSound(); closeGameTab()">❌ LEAVE HUB</button>
+    </div>
+
+    <div id="casino-app">
+        <div id="navbar">
+            <div class="logo" onclick="playClickSound(); returnToLauncher()">🏠 EXIT TO HUB</div>
+            <div class="balance-box">Wallet: $<span id="balance-display">100</span></div>
+        </div>
+
+        <div class="menu-container">
+            <button class="menu-btn active" id="nav-flappy" onclick="playClickSound(); switchView('view-flappy', this)">🪶 Flappy Cash</button>
+            <button class="menu-btn" id="nav-slots" onclick="playClickSound(); switchView('view-slots', this)">🍋 Fake Slots</button>
+            <button class="menu-btn" id="nav-bj" onclick="playClickSound(); switchView('view-bj', this)">🃏 Blackjack</button>
+            <button class="menu-btn" id="nav-roulette" onclick="playClickSound(); switchView('view-roulette', this)">🔴 Roulette</button>
+            <button class="menu-btn" id="nav-leaderboard" onclick="playClickSound(); switchView('view-leaderboard', this)">🏆 Leaderboard</button>
+            <button class="menu-btn" id="nav-menu" onclick="playClickSound(); switchView('view-menu', this)">⚙️ Menu</button>
+        </div>
+
+        <div id="view-flappy" class="game-view active">
+            <h2>Flappy Cash Minigame</h2>
+            <div id="flappy-gameplay-area">
+                <p>No money? No problem! Click/Tap inside the canvas or press the <b>SPACEBAR</b> to jump.<br>Each jump awards you <b>+$1 Fake Dollar!</b></p>
+                <canvas id="flappy-canvas" width="400" height="400"></canvas>
+                <p class="instructions">Avoid running out of bounds. The game auto-restarts if you drop or crash.</p>
+            </div>
+            <div id="flappy-lockout">
+                ⚠️ FLAPPY CASH LOCKED OUT!<br><br>
+                You have $50 or more in your wallet. You can only farm cash when you have less than $50! Go play casino games to spend your money!
+            </div>
+        </div>
+
+        <div id="view-slots" class="game-view">
+            <h2>Fake Fruit Slot Machine</h2>
+            <div class="slot-machine">
+                <div class="slot-reel" id="reel1">🍒</div>
+                <div class="slot-reel" id="reel2">🍋</div>
+                <div class="slot-reel" id="reel3">🍇</div>
+            </div>
+            <label>Bet Amount ($):</label><br>
+            <input type="number" id="slot-bet" value="10" min="1" oninput="validateBetsLive()"><br>
+            <div id="slot-warn" class="funds-warning">(You don't have enough money)</div>
+            <button class="action-btn" id="slot-spin-btn" onclick="playClickSound(); startSlotsSpin()">Pull Lever</button>
+            <h3 id="slots-result"></h3>
+        </div>
+
+        <div id="view-bj" class="game-view">
+            <h2>Casino Blackjack Table</h2>
+            <div id="bj-bet-controls">
+                <label>Bet Amount ($):</label><br>
+                <input type="number" id="bj-bet" value="20" min="1" oninput="validateBetsLive()"><br>
+                <div id="bj-warn" class="funds-warning">(You don't have enough money)</div>
+                <button class="action-btn" id="bj-deal-btn" onclick="playClickSound(); startBlackjack()">Deal Cards</button>
+            </div>
+            
+            <div id="bj-table-area" style="display:none;">
+                <div class="bj-table">
+                    <div class="bj-zone">
+                        <h3>Dealer's Hand (<span id="dealer-score">?</span>)</h3>
+                        <div id="dealer-cards"></div>
+                    </div>
+                    <div class="bj-zone">
+                        <h3>Your Hand (<span id="player-score">0</span>)</h3>
+                        <div id="player-cards"></div>
+                    </div>
+                </div>
+                <button class="action-btn" id="bj-hit-btn" onclick="playClickSound(); blackjackHit()">Hit</button>
+                <button class="action-btn danger-btn" id="bj-stand-btn" onclick="playClickSound(); blackjackStand()">Stand</button>
+            </div>
+            <h3 id="bj-result"></h3>
+        </div>
+
+        <div id="view-roulette" class="game-view">
+            <h2>European Roulette Wheel</h2>
+            
+            <div class="roulette-container">
+                <div class="wheel-pointer"></div>
+                <div class="roulette-wheel" id="main-wheel">
+                    <div class="wheel-center" id="wheel-center-txt">
+                        🎰
+                        <span>SPIN</span>
+                    </div>
+                </div>
+            </div>
+
+            <label>Bet Amount ($):</label><br>
+            <input type="number" id="roulette-bet" value="10" min="1" oninput="validateBetsLive()"><br>
+            <div id="roulette-warn" class="funds-warning">(You don't have enough money)</div>
+            
+            <p>Choose your bet type:</p>
+            <div class="roulette-board">
+                <button class="roulette-btn r-red" id="r-btn-red" onclick="playClickSound(); startRouletteSpin('red')">Bet RED (2x Pay)</button>
+                <button class="roulette-btn r-black" id="r-btn-black" onclick="playClickSound(); startRouletteSpin('black')">Bet BLACK (2x Pay)</button>
+                <button class="roulette-btn r-green" id="r-btn-green" onclick="playClickSound(); startRouletteSpin('green')">Bet GREEN (35x Pay)</button>
+            </div>
+            <h3 id="roulette-result"></h3>
+        </div>
+
+        <div id="view-leaderboard" class="game-view">
+            <h2>🏆 World Leaderboards</h2>
+            <div class="leaderboard-tabs">
+                <button class="lead-tab-btn active" id="tab-money" onclick="playClickSound(); showLeaderboard('money')">💰 Most Money</button>
+                <button class="lead-tab-btn" id="tab-playtime" onclick="playClickSound(); showLeaderboard('playtime')">⏳ Playtime</button>
+                <button class="lead-tab-btn" id="tab-xp" onclick="playClickSound(); showLeaderboard('xp')">✨ Most XP</button>
+            </div>
+            <table class="lead-table">
+                <thead>
+                    <tr>
+                        <th>Rank</th>
+                        <th>Player</th>
+                        <th id="lead-metric-header">Score</th>
+                    </tr>
+                </thead>
+                <tbody id="leaderboard-rows"></tbody>
+            </table>
+        </div>
+
+        <div id="view-menu" class="game-view">
+            <h2>Settings & Tutorial Menu</h2>
+            <hr style="border:1px solid #333; margin:20px 0;">
+            <h3>Audio Controls</h3>
+            <button class="action-btn" id="audio-toggle-btn" onclick="playClickSound(); toggleMute()">MUTE AUDIO: OFF</button>
+            <hr style="border:1px solid #333; margin:20px 0;">
+            <h3>How to Play</h3>
+            <div class="tutorial-box">
+                <h4>🪶 Flappy Cash:</h4><p>If balance drops under $50, jump to farm cash. Every jump gives +$1.</p>
+                <h4>🍋 Fake Slots:</h4><p>Match 2 items for 2x, match 3 items for a huge 10x Jackpot payout.</p>
+                <h4>🃏 Blackjack:</h4><p>Get closer to 21 than the dealer. Dealer hits automatically on scores below 17.</p>
+                <h4>🔴 Roulette:</h4><p>Bet Red, Black, or Green. Green pays an incredible 35x payout.</p>
+            </div>
+        </div>
+
+        <div id="xp-wrapper">
+            <div class="xp-header">
+                <span>LEVEL: <span id="xp-level">1</span></span>
+                <span>XP: <span id="xp-current">0</span> / <span id="xp-needed">100</span></span>
+            </div>
+            <div class="xp-container">
+                <div class="xp-bar" id="xp-bar-fill"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- STORAGE & SYSTEM STATE VARIABLES ---
+        let balance = 100;
+        let totalXpGained = 0;
+        let totalPlaytimeSeconds = 0;
+        let playerLevel = 1;
+        let currentXp = 0;
+        let xpNeededForNextLevel = 100;
+
+        const balanceDisplay = document.getElementById('balance-display');
+        let audioCtx = null;
+        let isMuted = false;
+        let isRouletteSpinning = false;
+        let isSlotsSpinning = false;
+        let currentLeaderboardTab = 'money';
+
+        // Wheel layout matching CSS background color segments
+        const wheelOrder = [
+            { n: 0, c: "green" },  { n: 32, c: "red" },  { n: 15, c: "black" }, { n: 19, c: "red" }, 
+            { n: 4, c: "black" },  { n: 21, c: "red" },  { n: 2, c: "black" },  { n: 25, c: "red" }, 
+            { n: 17, c: "black" }, { n: 34, c: "red" },  { n: 6, c: "black" },  { n: 27, c: "red" }, 
+            { n: 13, c: "black" }, { n: 36, c: "red" },  { n: 11, c: "black" }, { n: 30, c: "red" }, 
+            { n: 8, c: "black" },  { n: 23, c: "red" },  { n: 10, c: "black" }, { n: 5, c: "red" }, 
+            { n: 24, c: "black" }, { n: 16, c: "red" },  { n: 33, c: "black" }, { n: 1, c: "red" }, 
+            { n: 20, c: "black" }, { n: 14, c: "red" },  { n: 31, c: "black" }, { n: 9, c: "red" }, 
+            { n: 22, c: "black" }, { n: 18, c: "red" },  { n: 29, c: "black" }, { n: 7, c: "red" }, 
+            { n: 28, c: "black" }, { n: 12, c: "red" },  { n: 35, c: "black" }, { n: 3, c: "red" }, 
+            { n: 26, c: "black" }
+        ];
+
+        // --- LOAD INITIAL GAME STATE FROM LOCALSTORAGE ---
+        function loadGameState() {
+            if (localStorage.getItem('fake_casino_balance') !== null) {
+                balance = parseInt(localStorage.getItem('fake_casino_balance'));
+                totalXpGained = parseInt(localStorage.getItem('fake_casino_totalXp')) || 0;
+                totalPlaytimeSeconds = parseInt(localStorage.getItem('fake_casino_playtime')) || 0;
+                playerLevel = parseInt(localStorage.getItem('fake_casino_level')) || 1;
+                currentXp = parseInt(localStorage.getItem('fake_casino_currentXp')) || 0;
+                xpNeededForNextLevel = parseInt(localStorage.getItem('fake_casino_xpNeeded')) || 100;
+            }
+            // Update displays to match parsed numbers
+            balanceDisplay.innerText = balance;
+            document.getElementById('xp-level').innerText = playerLevel;
+            document.getElementById('xp-current').innerText = currentXp;
+            document.getElementById('xp-needed').innerText = xpNeededForNextLevel;
+            document.getElementById('xp-bar-fill').style.width = ((currentXp / xpNeededForNextLevel) * 100) + "%";
+            validateBetsLive();
+        }
+
+        // --- SAVE CURRENT STATE INTO LOCALSTORAGE ---
+        function saveGameState() {
+            localStorage.setItem('fake_casino_balance', balance);
+            localStorage.setItem('fake_casino_totalXp', totalXpGained);
+            localStorage.setItem('fake_casino_playtime', totalPlaytimeSeconds);
+            localStorage.setItem('fake_casino_level', playerLevel);
+            localStorage.setItem('fake_casino_currentXp', currentXp);
+            localStorage.setItem('fake_casino_xpNeeded', xpNeededForNextLevel);
+        }
+
+        function resetAllSavedData() {
+            if (confirm("Are you sure you want to reset your wallet, level, and save data?")) {
+                localStorage.clear();
+                balance = 100; totalXpGained = 0; totalPlaytimeSeconds = 0; playerLevel = 1; currentXp = 0; xpNeededForNextLevel = 100;
+                saveGameState(); loadGameState();
+                alert("Data Reset Completed!");
+            }
+        }
+
+        function closeGameTab() {
+            window.close();
+            // Fallback instruction text if user browser safety flags block programmatic tab termination
+            alert("If your tab didn't close, please click the 'X' button on your browser tab directly to leave!");
+        }
+
+        // Runtime Loop Counters
+        setInterval(() => {
+            totalPlaytimeSeconds++;
+            saveGameState(); // Auto-save runtime tracking counts every second
+            if (document.getElementById('view-leaderboard').classList.contains('active')) renderLeaderboardTable();
+        }, 1000);
+
+        function launchApp(targetModule) {
+            document.getElementById('title-screen').style.display = 'none';
+            document.getElementById('casino-app').style.display = 'block';
+            if (targetModule === 'game') switchView('view-flappy', document.getElementById('nav-flappy'));
+            if (targetModule === 'leaderboard') switchView('view-leaderboard', document.getElementById('nav-leaderboard'));
+            if (targetModule === 'menu') switchView('view-menu', document.getElementById('nav-menu'));
+        }
+
+        function returnToLauncher() {
+            if (isRouletteSpinning || isSlotsSpinning) return;
+            document.getElementById('title-screen').style.display = 'block';
+            document.getElementById('casino-app').style.display = 'none';
+        }
+
+        function initAudio() { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }
+        function toggleMute() {
+            isMuted = !isMuted;
+            document.getElementById('audio-toggle-btn').innerText = isMuted ? "MUTE AUDIO: ON" : "MUTE AUDIO: OFF";
+            document.getElementById('audio-toggle-btn').style.background = isMuted ? "#f44336" : "#4caf50";
+        }
+
+        function playClickSound() {
+            if (isMuted) return; initAudio();
+            const now = audioCtx.currentTime; const osc = audioCtx.createOscillator(); const gain = audioCtx.createGain();
+            osc.type = 'sine'; osc.frequency.setValueAtTime(600, now); osc.frequency.exponentialRampToValueAtTime(1200, now + 0.05);
+            gain.gain.setValueAtTime(0.05, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+            osc.connect(gain); gain.connect(audioCtx.destination); osc.start(now); osc.stop(now + 0.05);
+        }
+
+        function playSpinTickSound(frequency = 300) {
+            if (isMuted) return; initAudio();
+            const now = audioCtx.currentTime; const osc = audioCtx.createOscillator(); const gain = audioCtx.createGain();
+            osc.type = 'triangle'; osc.frequency.setValueAtTime(frequency, now); osc.frequency.exponentialRampToValueAtTime(80, now + 0.08);
+            gain.gain.setValueAtTime(0.08, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+            osc.connect(gain); gain.connect(audioCtx.destination); osc.start(now); osc.stop(now + 0.08);
+        }
+
+        function playWinSound() {
+            if (isMuted) return; initAudio();
+            const now = audioCtx.currentTime; const osc1 = audioCtx.createOscillator(); const gain1 = audioCtx.createGain();
+            osc1.type = 'sine'; osc1.frequency.setValueAtTime(880, now); gain1.gain.setValueAtTime(0.15, now); gain1.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+            osc1.connect(gain1); gain1.connect(audioCtx.destination); osc1.start(now); osc1.stop(now + 0.3);
+        }
+
+        function playLoseSound() {
+            if (isMuted) return; initAudio();
+            const now = audioCtx.currentTime; const osc = audioCtx.createOscillator(); const gain = audioCtx.createGain();
+            osc.type = 'sawtooth'; osc.frequency.setValueAtTime(220, now); osc.frequency.linearRampToValueAtTime(110, now + 0.5);
+            gain.gain.setValueAtTime(0.15, now); gain.gain.linearRampToValueAtTime(0.001, now + 0.5);
+            osc.connect(gain); gain.connect(audioCtx.destination); osc.start(now); osc.stop(now + 0.5);
+        }
+
+        function showLeaderboard(type) {
+            currentLeaderboardTab = type;
+            document.querySelectorAll('.lead-tab-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(`tab-${type}`).classList.add('active');
+            renderLeaderboardTable();
+        }
+
+        function formatTime(secs) { return `${Math.floor(secs / 60)}m ${secs % 60}s`; }
+
+        function renderLeaderboardTable() {
+            const container = document.getElementById('leaderboard-rows');
+            const header = document.getElementById('lead-metric-header');
+            container.innerHTML = "";
+            let dataset = [];
+            if (currentLeaderboardTab === 'money') {
+                header.innerText = "Wallet Balance";
+                dataset = [{ name: "WhaleLord_99", value: 15400, format: v => `$${v}` }, { name: "CasinoKing", value: 4850, format: v => `$${v}` }, { name: "You (Player)", value: balance, format: v => `$${v}`, isUser: true }, { name: "SlotsEnjoyer", value: 90, format: v => `$${v}` }, { name: "BrokeGambler", value: 5, format: v => `$${v}` }];
+            } else if (currentLeaderboardTab === 'playtime') {
+                header.innerText = "Time Logged";
+                dataset = [{ name: "NoLifeDave", value: 7200, format: formatTime }, { name: "GrindMaster", value: 1800, format: formatTime }, { name: "SlotsEnjoyer", value: 640, format: formatTime }, { name: "You (Player)", value: totalPlaytimeSeconds, format: formatTime, isUser: true }, { name: "BrokeGambler", value: 45, format: formatTime }];
+            } else if (currentLeaderboardTab === 'xp') {
+                header.innerText = "Total XP Gained";
+                dataset = [{ name: "WhaleLord_99", value: 25000, format: v => `${v} XP` }, { name: "CasinoKing", value: 8900, format: v => `${v} XP` }, { name: "GrindMaster", value: 4300, format: v => `${v} XP` }, { name: "You (Player)", value: totalXpGained, format: v => `${v} XP`, isUser: true }, { name: "BrokeGambler", value: 10, format: v => `${v} XP` }];
+            }
+            dataset.sort((a, b) => b.value - a.value);
+            dataset.forEach((row, index) => {
+                let tr = document.createElement('tr'); if (row.isUser) tr.className = "user-highlight";
+                tr.innerHTML = `<td><b>#${index + 1}</b></td><td>${row.name}</td><td>${row.format(row.value)}</td>`;
+                container.appendChild(tr);
+            });
+        }
+
+        function validateBetsLive() {
+            if (isRouletteSpinning || isSlotsSpinning) return;
+            let slotBet = parseInt(document.getElementById('slot-bet').value) || 0;
+            let slotBtn = document.getElementById('slot-spin-btn');
+            let slotWarn = document.getElementById('slot-warn');
+            if (slotBet > balance || slotBet <= 0) { slotBtn.disabled = true; slotWarn.style.display = "block"; } else { slotBtn.disabled = false; slotWarn.style.display = "none"; }
+
+            let bjBetInput = parseInt(document.getElementById('bj-bet').value) || 0;
+            let bjBtn = document.getElementById('bj-deal-btn');
+            let bjWarn = document.getElementById('bj-warn');
+            if (bjBetInput > balance || bjBetInput <= 0) { bjBtn.disabled = true; bjWarn.style.display = "block"; } else { bjBtn.disabled = false; bjWarn.style.display = "none"; }
+
+            let rBet = parseInt(document.getElementById('roulette-bet').value) || 0;
+            let rWarn = document.getElementById('roulette-warn');
+            let rButtons = [document.getElementById('r-btn-red'), document.getElementById('r-btn-black'), document.getElementById('r-btn-green')];
+            if (rBet > balance || rBet <= 0) { rWarn.style.display = "block"; rButtons.forEach(btn => { btn.disabled = true; btn.classList.add('disabled-mode'); }); } else { rWarn.style.display = "none"; rButtons.forEach(btn => { btn.disabled = false; btn.classList.remove('disabled-mode'); }); }
+        }
+
+        function awardXp(amount) {
+            if (amount <= 0) return; currentXp += amount; totalXpGained += amount;
+            while (currentXp >= xpNeededForNextLevel) { currentXp -= xpNeededForNextLevel; playerLevel++; xpNeededForNextLevel = Math.floor(xpNeededForNextLevel * 1.5); }
+            document.getElementById('xp-level').innerText = playerLevel; document.getElementById('xp-current').innerText = currentXp; document.getElementById('xp-needed').innerText = xpNeededForNextLevel;
+            document.getElementById('xp-bar-fill').style.width = ((currentXp / xpNeededForNextLevel) * 100) + "%";
+            saveGameState();
+        }
+
+        function updateBalance(amount) {
+            balance += amount; balanceDisplay.innerText = balance;
+            if (amount > 0) awardXp(amount); checkFlappyEligibility(); validateBetsLive();
+            saveGameState();
+        }
+
+        function checkFlappyEligibility() {
+            const gameArea = document.getElementById('flappy-gameplay-area'); const lockoutArea = document.getElementById('flappy-lockout');
+            if (balance >= 50) { gameArea.style.display = 'none'; lockoutArea.style.display = 'block'; isFlappyGameOver = true; } else { gameArea.style.display = 'block'; lockoutArea.style.display = 'none'; }
+        }
+
+        function switchView(viewId, btnElement) {
+            if (isRouletteSpinning || isSlotsSpinning) return; initAudio();
+            document.querySelectorAll('.game-view').forEach(view => view.classList.remove('active'));
+            document.getElementById(viewId).classList.add('active');
+            document.querySelectorAll('.menu-btn').forEach(btn => btn.classList.remove('active'));
+            btnElement.classList.add('active'); checkFlappyEligibility(); validateBetsLive();
+            if(viewId === 'view-leaderboard') renderLeaderboardTable();
+            if(viewId === 'view-flappy' && balance < 50) resetFlappy();
+        }
+
+        // ==========================================
+        // FLAPPY CASH ENGINE
+        // ==========================================
+        const canvas = document.getElementById('flappy-canvas'); const ctx = canvas.getContext('2d');
+        let birdY = 200, birdVelocity = 0, birdGravity = 0.4, birdJump = -6.5, pipes = [], flappyFrame = 0, isFlappyGameOver = false;
+        function resetFlappy() { birdY = 200; birdVelocity = 0; pipes = []; flappyFrame = 0; isFlappyGameOver = false; }
+        function flap() { if (balance >= 50) return; birdVelocity = birdJump; updateBalance(1); playWinSound(); }
+        canvas.addEventListener('mousedown', (e) => { e.preventDefault(); flap(); });
+        window.addEventListener('keydown', (e) => { if (e.code === "Space" && document.getElementById('view-flappy').classList.contains('active')) { e.preventDefault(); flap(); } });
+        function updateFlappy() {
+            if (!document.getElementById('view-flappy').classList.contains('active') || balance >= 50) { requestAnimationFrame(updateFlappy); return; }
+            flappyFrame++; birdVelocity += birdGravity; birdY += birdVelocity;
+            if (flappyFrame % 90 === 0) {
+                let gap = 110, minHeight = 30, maxHeight = canvas.height - gap - minHeight;
+                let height = Math.floor(Math.random() * (maxHeight - minHeight + 1)) + minHeight;
+                pipes.push({ x: canvas.width, top: height, bottom: canvas.height - height - gap });
+            }
+            for (let i = pipes.length - 1; i >= 0; i--) {
+                pipes[i].x -= 2;
+                if (pipes[i].x < 40 + 20 && pipes[i].x + 40 > 40) { if (birdY < pipes[i].top || birdY + 20 > canvas.height - pipes[i].bottom) isFlappyGameOver = true; }
+                if (pipes[i].x + 40 < 0) pipes.splice(i, 1);
+            }
+            if (birdY > canvas.height - 20 || birdY < 0) isFlappyGameOver = true; if (isFlappyGameOver) { playLoseSound(); resetFlappy(); }
+            ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.fillStyle = "#ffdf00"; ctx.fillRect(40, birdY, 20, 20);
+            ctx.fillStyle = "#2e7d32"; pipes.forEach(p => { ctx.fillRect(p.x, 0, 40, p.top); ctx.fillRect(p.x, canvas.height - p.bottom, 40, p.bottom); });
+            requestAnimationFrame(updateFlappy);
+        }
+        updateFlappy();
+
+        // ==========================================
+        // 3-SECOND REALISTIC SHUFFLE SLOTS
+        // ==========================================
+        const slotIcons = ['🍒', '🍋', '🍇', '💎', '🔔', '7️⃣'];
+        function startSlotsSpin() {
+            if (isSlotsSpinning) return;
+            let bet = parseInt(document.getElementById('slot-bet').value); if (bet > balance || bet <= 0) return;
+            updateBalance(-bet); isSlotsSpinning = true;
+            document.getElementById('slot-spin-btn').disabled = true;
+            document.getElementById('slots-result').innerText = "🎰 Shuffling reels...";
+            let r1 = document.getElementById('reel1'), r2 = document.getElementById('reel2'), r3 = document.getElementById('reel3');
+            r1.classList.add('reel-blur'); r2.classList.add('reel-blur'); r3.classList.add('reel-blur');
+            let spinStartTime = Date.now(), duration = 3000;
+            let shuffleInterval = setInterval(() => {
+                let timeElapsed = Date.now() - spinStartTime;
+                if (timeElapsed < duration - 1000) r1.innerText = slotIcons[Math.floor(Math.random() * slotIcons.length)];
+                if (timeElapsed < duration - 500) r2.innerText = slotIcons[Math.floor(Math.random() * slotIcons.length)];
+                if (timeElapsed < duration) r3.innerText = slotIcons[Math.floor(Math.random() * slotIcons.length)];
+                playSpinTickSound(400);
+            }, 100);
+            setTimeout(() => { r1.classList.remove('reel-blur'); }, duration - 1000);
+            setTimeout(() => { r2.classList.remove('reel-blur'); }, duration - 500);
+            setTimeout(() => { r3.classList.remove('reel-blur'); clearInterval(shuffleInterval); processSlotsPayout(bet); }, duration);
+        }
+
+        function processSlotsPayout(bet) {
+            isSlotsSpinning = false;
+            let res1 = document.getElementById('reel1').innerText, res2 = document.getElementById('reel2').innerText, res3 = document.getElementById('reel3').innerText;
+            let output = document.getElementById('slots-result');
+            if (res1 === res2 && res2 === res3) { let win = bet * 10; updateBalance(win); playWinSound(); output.style.color = "#4caf50"; output.innerText = `JACKPOT! Won +$${win}!`; }
+            else if (res1 === res2 || res2 === res3 || res1 === res3) { let win = bet * 2; updateBalance(win); playWinSound(); output.style.color = "#4caf50"; output.innerText = `Double Match! Won +$${win}!`; }
+            else { playLoseSound(); output.style.color = "#f44336"; output.innerText = "No match."; }
+            validateBetsLive();
+        }
+
+        // ==========================================
+        // CASINO MODULE: BLACKJACK ENGINE
+        // ==========================================
+        let bjDeck = [], pHand = [], dHand = [], bjBet = 0;
+        function createDeck() {
+            let suits = ['♠', '♥', '♦', '♣'], values = [{n:'2', v:2}, {n:'3', v:3}, {n:'4', v:4}, {n:'5', v:5}, {n:'6', v:6}, {n:'7', v:7}, {n:'8', v:8}, {n:'9', v:9}, {n:'10', v:10}, {n:'J', v:10}, {n:'Q', v:10}, {n:'K', v:10}, {n:'A', v:11}];
+            bjDeck = []; for (let s of suits) { for (let v of values) { bjDeck.push({ suit: s, name: v.n, value: v.v }); } }
+        }
+        function calculateScore(hand) {
+            let score = hand.reduce((sum, card) => sum + card.value, 0), aces = hand.filter(card => card.name === 'A').length;
+            while (score > 21 && aces > 0) { score -= 10; aces--; } return score;
+        }
+        function displayHands(hideDealer) {
+            let pDiv = document.getElementById('player-cards'), dDiv = document.getElementById('dealer-cards');
+            pDiv.innerHTML = ''; dDiv.innerHTML = '';
+            pHand.forEach(c => { pDiv.innerHTML += `<div class="card-display">${c.name}${c.suit}</div>`; });
+            document.getElementById('player-score').innerText = calculateScore(pHand);
+            dHand.forEach((c, idx) => { if (idx === 0 && hideDealer) dDiv.innerHTML += `<div class="card-display" style="background:#b71c1c; color:#fff;">🎴 ?</div>`; else dDiv.innerHTML += `<div class="card-display">${c.name}${c.suit}</div>`; });
+            document.getElementById('dealer-score').innerText = hideDealer ? "?" : calculateScore(dHand);
+        }
+        function startBlackjack() {
+            bjBet = parseInt(document.getElementById('bj-bet').value); if (bjBet > balance || bjBet <= 0) return;
+            updateBalance(-bjBet); createDeck(); pHand = [drawCard(), drawCard()]; dHand = [drawCard(), drawCard()];
+            document.getElementById('bj-result').innerText = ""; document.getElementById('bj-bet-controls').style.display = 'none'; document.getElementById('bj-table-area').style.display = 'block';
+            document.getElementById('bj-hit-btn').disabled = false; document.getElementById('bj-stand-btn').disabled = false; displayHands(true);
+            if (calculateScore(pHand) === 21) blackjackEnd('win', "Natural Blackjack! Won 2.5x!");
+        }
+        function drawCard() { let idx = Math.floor(Math.random() * bjDeck.length); return bjDeck.splice(idx, 1)[0]; }
+        function blackjackHit() { pHand.push(drawCard()); displayHands(true); if (calculateScore(pHand) > 21) blackjackEnd('lose', "You Busted!"); }
+        function blackjackStand() {
+            document.getElementById('bj-hit-btn').disabled = true; document.getElementById('bj-stand-btn').disabled = true; displayHands(false);
+            function dealerTurnLoop() {
+                let dScore = calculateScore(dHand);
+                if (dScore < 17) { dHand.push(drawCard()); displayHands(false); setTimeout(dealerTurnLoop, 900); } else { evaluateFinalScores(); }
+            }
+            setTimeout(dealerTurnLoop, 600);
+        }
+        function evaluateFinalScores() {
+            let pScore = calculateScore(pHand), dScore = calculateScore(dHand);
+            if (dScore > 21) blackjackEnd('win', "Dealer busted! You win!"); else if (pScore > dScore) blackjackEnd('win', "You beat the dealer!"); else if (pScore < dScore) blackjackEnd('lose', "Dealer wins."); else blackjackEnd('push', "It's a push.");
+        }
+        function blackjackEnd(status, text) {
+            let out = document.getElementById('bj-result');
+            if (status === 'win') { let payout = text.includes("2.5x") ? Math.floor(bjBet * 2.5) : bjBet * 2; updateBalance(payout); playWinSound(); out.style.color = "#4caf50"; } else if (status === 'push') { updateBalance(bjBet); out.style.color = "#ffdf00"; } else { playLoseSound(); out.style.color = "#f44336"; }
+            out.innerText = text; document.getElementById('bj-bet-controls').style.display = 'block'; document.getElementById('bj-table-area').style.display = 'none';
+        }
+
+        // ==========================================
+        // SYNCHRONIZED ROULETTE ENGINE
+        // ==========================================
+        function startRouletteSpin(betType) {
+            if (isRouletteSpinning) return;
+            let bet = parseInt(document.getElementById('roulette-bet').value); if (bet > balance || bet <= 0) return;
+            
+            updateBalance(-bet); isRouletteSpinning = true;
+            document.getElementById('roulette-result').innerText = "🎰 Spinning wheel...";
+            document.getElementById('wheel-center-txt').innerHTML = `⏳<span style="color:gold;">SPINNING</span>`;
+            
+            document.getElementById('r-btn-red').disabled = true;
+            document.getElementById('r-btn-black').disabled = true;
+            document.getElementById('r-btn-green').disabled = true;
+            
+            const wheel = document.getElementById('main-wheel');
+            wheel.classList.remove('spinning-effect');
+            void wheel.offsetWidth; 
+            
+            let targetIndex = Math.floor(Math.random() * wheelOrder.length);
+            let landedSector = wheelOrder[targetIndex];
+            
+            let degreePerSegment = 360 / 37;
+            let sectorAngle = targetIndex * degreePerSegment;
+            let finalDegrees = 1440 - sectorAngle; 
+            
+            wheel.style.setProperty('--target-rotation', `${finalDegrees}deg`);
+            wheel.classList.add('spinning-effect');
+            
+            let tickInterval = setInterval(() => { playSpinTickSound(240); }, 150);
+
+            setTimeout(() => {
+                clearInterval(tickInterval);
+                processRoulettePayout(bet, betType, landedSector);
+            }, 3000);
+        }
+
+        function processRoulettePayout(bet, betType, sectorObj) {
+            isRouletteSpinning = false;
+            let landedNum = sectorObj.n;
+            let landedColor = sectorObj.c;
+            
+            let indicatorColor = (landedColor === 'red') ? '#d32f2f' : (landedColor === 'black' ? '#111' : '#388e3c');
+            document.getElementById('wheel-center-txt').innerHTML = `<b style="color:${indicatorColor}; font-size:1.2rem;">${landedNum}</b><span style="color:#fff;">${landedColor.toUpperCase()}</span>`;
+            
+            let out = document.getElementById('roulette-result');
+            let message = `Spun: ${landedNum} (${landedColor.toUpperCase()}). `;
+            
+            if (betType === landedColor) {
+                let winnings = (betType === 'green') ? bet * 35 : bet * 2;
+                updateBalance(winnings); playWinSound(); 
+                out.style.color = "#4caf50"; out.innerText = message + `Won +$${winnings}!`;
+            } else {
+                playLoseSound(); 
+                out.style.color = "#f44336"; out.innerText = message + `Lost.`;
+            }
+            validateBetsLive();
+        }
+
+        // Run save system setup on bootstrap launch
+        loadGameState();
+    </script>
+</body>
+</html>
